@@ -1,7 +1,7 @@
 {
   "name": "mini-calc-memo",
   "version": "1.0.0",
-  "description": "uni-app(Vue3) 自定义计算器 + 备忘录，备忘录本地缓存持久化",
+  "description": "uni-app(Vue3) 计算器 · 备忘录 · 日历，备忘录本地缓存持久化",
   "private": true,
   "scripts": {
     "dev:mp-weixin": "uni -p mp-weixin",

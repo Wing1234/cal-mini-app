@@ -1,7 +1,7 @@
 {
-  "name": "mini-calc-memo",
+  "name": "记算日历",
   "appid": "",
-  "description": "自定义计算器 + 备忘录",
+  "description": "计算器 · 备忘录 · 日历",
   "versionName": "1.0.0",
   "versionCode": "100",
   "transformPx": false,
@@ -20,7 +20,7 @@
     "usingComponents": true
   },
   "h5": {
-    "title": "计算器与备忘录"
+    "title": "记算日历"
   },
   "uniStatistics": {
     "enable": false
