@@ -1,0 +1,29 @@
+{
+  "name": "mini-calc-memo",
+  "appid": "",
+  "description": "自定义计算器 + 备忘录",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "app-plus": {
+    "usingComponents": true,
+    "nvueStyleCompiler": "uni-app"
+  },
+  "quickapp": {},
+  "mp-weixin": {
+    "appid": "wx49d21e4d2a4598e0",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true
+    },
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "计算器与备忘录"
+  },
+  "uniStatistics": {
+    "enable": false
+  },
+  "vueVersion": "3"
+}
