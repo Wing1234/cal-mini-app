@@ -1,0 +1,24 @@
+{
+  "name": "mini-calc-memo",
+  "version": "1.0.0",
+  "description": "uni-app(Vue3) 自定义计算器 + 备忘录，备忘录本地缓存持久化",
+  "private": true,
+  "scripts": {
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "dev:h5": "uni",
+    "build:h5": "uni build"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/uni-components": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/uni-mp-weixin": "3.0.0-alpha-5030820261124002",
+    "vue": "^3.4.21"
+  },
+  "devDependencies": {
+    "@dcloudio/uni-cli-shared": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5030820261124002",
+    "sass": "^1.77.0",
+    "vite": "5.2.8"
+  }
+}
