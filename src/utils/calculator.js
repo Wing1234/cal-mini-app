@@ -42,13 +42,20 @@ function tokenize(expr) {
       continue
     }
 
+    // 常数 π（Unicode 字符，不在字母表内，单独识别）
+    if (ch === 'π') {
+      tokens.push({ type: 'const', value: Math.PI })
+      i++
+      continue
+    }
+
     // 函数名（字母连续，优先匹配已知函数）
     if (/[a-zA-Z]/.test(ch)) {
       let name = ''
       while (i < s.length && /[a-zA-Z]/.test(s[i])) name += s[i++]
       if (FUNCTIONS.includes(name)) {
         tokens.push({ type: 'func', value: name })
-      } else if (name === 'π' || name === 'pi') {
+      } else if (name === 'pi') {
         tokens.push({ type: 'const', value: Math.PI })
       } else if (name === 'e') {
         tokens.push({ type: 'const', value: Math.E })
@@ -227,6 +234,7 @@ export class CalculatorModel {
 
   reset() {
     this.expr = ''
+    this.cursor = 0
     this.display = '0'
     this.answer = null
     this.afterResult = false
@@ -237,6 +245,7 @@ export class CalculatorModel {
     this.error = true
     this.display = msg || '错误'
     this.expr = ''
+    this.cursor = 0
     this.answer = null
     this.afterResult = true
   }
@@ -248,83 +257,88 @@ export class CalculatorModel {
       this.error = false
       this.afterResult = false
     }
+    this._clampCursor()
+  }
+
+  _clampCursor() {
+    this.cursor = Math.max(0, Math.min(this.cursor, this.expr.length))
+  }
+
+  /** 光标前一个字符 */
+  _before() { return this.expr[this.cursor - 1] || '' }
+  /** 光标后一个字符 */
+  _after() { return this.expr[this.cursor] || '' }
+
+  /** 在光标位置插入文本，光标后移 */
+  _insert(text) {
+    const before = this.expr.slice(0, this.cursor)
+    const after = this.expr.slice(this.cursor)
+    this.expr = before + text + after
+    this.cursor += text.length
+    this._refreshDisplay()
+  }
+
+  /** 光标前若是运算符，先替换掉 */
+  _replaceBeforeOperator() {
+    if ('+−×÷^'.includes(this._before())) {
+      this.expr = this.expr.slice(0, this.cursor - 1) + this.expr.slice(this.cursor)
+      this.cursor--
+    }
   }
 
   inputDigit(digit) {
     this._ensureInput()
-    const tail = this.expr.slice(-1)
     const digitCount = this.expr.replace(/[^0-9]/g, '').length
     if (digitCount >= MAX_DIGITS) return
-    // 防止连续输入多个 0 开头
-    this.expr += digit
-    this._refreshDisplay()
+    this._insert(digit)
   }
 
   inputDot() {
     this._ensureInput()
-    const tail = this.expr.slice(-1)
-    if (/[0-9]/.test(tail)) {
-      // 仅在当前数字没有小数点时追加
-      let lastNum = ''
-      for (let i = this.expr.length - 1; i >= 0 && /[0-9.]/.test(this.expr[i]); i--) {
-        lastNum = this.expr[i] + lastNum
-      }
-      if (lastNum.includes('.')) return
-    }
-    this.expr += '.'
-    this._refreshDisplay()
+    // 光标所在数字段是否已有小数点
+    let i = this.cursor - 1
+    while (i >= 0 && /[0-9]/.test(this.expr[i])) i--
+    const seg = this.expr.slice(i + 1, this.cursor)
+    if (seg.includes('.')) return
+    this._insert('.')
   }
 
   inputOperator(op) {
     this._ensureInput()
-    const tail = this.expr.slice(-1)
-    // 运算符不重复追加（负号除外由 toggleSign 处理）
-    if ('+−×÷^'.includes(tail)) this.expr = this.expr.slice(0, -1)
-    this.expr += op
-    this._refreshDisplay()
+    if (this.cursor === 0 && op !== '-') return // 开头不插二元运算符
+    this._replaceBeforeOperator()
+    this._insert(op)
   }
 
   inputParenthesis(kind) {
     this._ensureInput()
-    if (kind === '(') {
-      const tail = this.expr.slice(-1)
-      if (/[0-9)πe]/.test(tail)) this.expr += '×'
-    }
-    this.expr += kind
-    this._refreshDisplay()
+    if (kind === '(' && /[0-9)πe]/.test(this._before())) this._insert('×')
+    this._insert(kind)
   }
 
   inputConstant(name) {
     this._ensureInput()
-    const tail = this.expr.slice(-1)
-    if (/[0-9)πe]/.test(tail)) this.expr += '×'
-    this.expr += name === 'pi' ? 'π' : 'e'
-    this._refreshDisplay()
+    if (/[0-9)πe]/.test(this._before())) this._insert('×')
+    this._insert(name === 'pi' ? 'π' : 'e')
   }
 
   applyFunction(name) {
     this._ensureInput()
-    const tail = this.expr.slice(-1)
-    if (/[0-9)πe]/.test(tail)) this.expr += '×'
-    this.expr += name + '('
-    this._refreshDisplay()
+    if (/[0-9)πe]/.test(this._before())) this._insert('×')
+    this._insert(name + '(')
   }
 
   /** 前缀运算符（√） */
   applyPrefix(symbol) {
     this._ensureInput()
-    const tail = this.expr.slice(-1)
-    if (/[0-9)πe]/.test(tail)) this.expr += '×'
-    this.expr += symbol
-    this._refreshDisplay()
+    if (/[0-9)πe]/.test(this._before())) this._insert('×')
+    this._insert(symbol)
   }
 
   applyPostfix(kind) {
     this._ensureInput()
-    const tail = this.expr.slice(-1)
-    if (!/[0-9)πe]/.test(tail)) return
-    this.expr += kind === 'sq' ? '²' : '!'
-    this._refreshDisplay()
+    if (!/[0-9)πe]/.test(this._before())) return
+    this._insert(kind === 'sq' ? '²' : '!')
   }
 
   applyReciprocal() {
@@ -332,6 +346,7 @@ export class CalculatorModel {
     // 倒数作用于当前整条表达式：包成 1÷(...)
     if (!this.expr) return
     this.expr = '1÷(' + this.expr + ')'
+    this.cursor = this.expr.length
     this._refreshDisplay()
   }
 
@@ -339,18 +354,30 @@ export class CalculatorModel {
     this._ensureInput()
     if (this.expr.startsWith('-')) {
       this.expr = this.expr.slice(1)
+      this.cursor = Math.max(0, this.cursor - 1)
     } else if (this.expr) {
       this.expr = '-(' + this.expr + ')'
+      this.cursor = this.expr.length
     } else {
       this.expr = '-'
+      this.cursor = 1
     }
+    this._clampCursor()
     this._refreshDisplay()
   }
 
   backspace() {
     if (this.error) { this.reset(); return }
-    this.expr = this.expr.slice(0, -1)
+    if (this.cursor > 0) {
+      this.expr = this.expr.slice(0, this.cursor - 1) + this.expr.slice(this.cursor)
+      this.cursor--
+    }
     this._refreshDisplay()
+  }
+
+  /** 外部（输入框）回写光标位置 */
+  setCursor(pos) {
+    this.cursor = Math.max(0, Math.min(pos, this.expr.length))
   }
 
   clearAll() {
@@ -383,6 +410,7 @@ export class CalculatorModel {
     this.answer = value
     this.display = text
     this.expr = ''
+    this.cursor = 0
     this.afterResult = true
   }
 
@@ -392,6 +420,7 @@ export class CalculatorModel {
 
   recall(item) {
     this.expr = ''
+    this.cursor = 0
     this.answer = parseFloat(item.result)
     this.display = item.result
     this.afterResult = true

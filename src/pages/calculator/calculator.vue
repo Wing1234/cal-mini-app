@@ -8,6 +8,7 @@ const model = new CalculatorModel()
 const state = ref({
   display: model.display,
   expression: model.expr,
+  cursor: model.cursor,
   mode: model.mode,
   history: model.history
 })
@@ -18,9 +19,18 @@ function sync() {
   state.value = {
     display: model.display,
     expression: model.expr,
+    cursor: model.cursor,
     mode: model.mode,
     history: [...model.history]
   }
+}
+
+// 输入框手动键入 / 光标移动时回写
+function onExprInput(e) {
+  const value = e.detail.value
+  model.expr = value
+  model.setCursor(e.detail.cursor !== undefined ? e.detail.cursor : value.length)
+  sync()
 }
 
 // 科学函数键
@@ -170,9 +180,19 @@ const displayClass = computed(() => {
       </view>
     </view>
 
-    <!-- 显示屏 -->
+    <!-- 显示屏：表达式为可聚焦、可定位光标的输入框 -->
     <view class="screen">
-      <view class="expression">{{ state.expression || ' ' }}</view>
+      <input
+        class="expression-input"
+        :value="state.expression"
+        :cursor="state.cursor"
+        confirm-type="done"
+        :adjust-position="false"
+        :disable-default-padding="true"
+        placeholder="0"
+        placeholder-class="expr-ph"
+        @input="onExprInput"
+      />
       <view :class="displayClass">{{ state.display }}</view>
     </view>
 
@@ -271,13 +291,21 @@ const displayClass = computed(() => {
   overflow: hidden;
 }
 
-.expression {
+.expression-input {
+  width: 100%;
   min-height: 44rpx;
   font-size: 30rpx;
   color: #8a9099;
   margin-bottom: 16rpx;
   word-break: break-all;
   text-align: right;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.expr-ph {
+  color: #5a6068;
 }
 
 .display {

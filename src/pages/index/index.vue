@@ -32,7 +32,7 @@ function go(url) {
   <view class="page">
     <!-- 顶部横幅 -->
     <view class="hero">
-      <text class="hero-title">实用工具集</text>
+      <text class="hero-title">记算日历</text>
       <text class="hero-sub">计算器 · 备忘录 · 日历，数据均保存在本地</text>
     </view>
 
