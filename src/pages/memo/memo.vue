@@ -6,6 +6,7 @@ import {
   addMemo,
   updateMemo,
   removeMemo,
+  toggleMemoDone,
   formatTime
 } from '../../utils/memoStore.js'
 import {
@@ -24,6 +25,8 @@ onShow(() => {
 
 // 列表筛选：'all' 表示全部
 const filterKey = ref('all')
+// 完成态筛选：all 全部 / active 进行中 / done 已完成
+const filterStatus = ref('all')
 
 const showEditor = ref(false)
 const editingId = ref(null)
@@ -40,13 +43,32 @@ const countByCategory = computed(() => {
   return map
 })
 
+// 各完成态条数
+const countByStatus = computed(() => ({
+  all: notes.value.length,
+  active: notes.value.filter((n) => !n.done).length,
+  done: notes.value.filter((n) => n.done).length
+}))
+
 const filteredNotes = computed(() => {
-  if (filterKey.value === 'all') return notes.value
-  return notes.value.filter((n) => n.category === filterKey.value)
+  let list = notes.value
+  if (filterKey.value !== 'all') list = list.filter((n) => n.category === filterKey.value)
+  if (filterStatus.value === 'active') list = list.filter((n) => !n.done)
+  else if (filterStatus.value === 'done') list = list.filter((n) => n.done)
+  return list
 })
 
 function switchFilter(key) {
   filterKey.value = key
+}
+
+function switchStatus(status) {
+  filterStatus.value = status
+}
+
+function toggleDone(item) {
+  toggleMemoDone(item.id)
+  notes.value = listMemos()
 }
 
 function openCreate() {
@@ -147,12 +169,38 @@ function barStyle(item) {
       </view>
     </scroll-view>
 
+    <!-- 完成态筛选 -->
+    <view class="status-bar">
+      <view
+        class="status-chip"
+        :class="{ 'status-active': filterStatus === 'all' }"
+        @tap="switchStatus('all')"
+      >
+        <text class="status-text">全部 {{ countByStatus.all }}</text>
+      </view>
+      <view
+        class="status-chip"
+        :class="{ 'status-active': filterStatus === 'active' }"
+        @tap="switchStatus('active')"
+      >
+        <text class="status-text">进行中 {{ countByStatus.active }}</text>
+      </view>
+      <view
+        class="status-chip"
+        :class="{ 'status-active': filterStatus === 'done' }"
+        @tap="switchStatus('done')"
+      >
+        <text class="status-text">已完成 {{ countByStatus.done }}</text>
+      </view>
+    </view>
+
     <!-- 备忘录列表 -->
     <view v-if="filteredNotes.length" class="list">
       <view
         v-for="item in filteredNotes"
         :key="item.id"
         class="card"
+        :class="{ 'card-done': item.done }"
         hover-class="card-hover"
         @tap="openEdit(item)"
       >
@@ -160,6 +208,13 @@ function barStyle(item) {
         <view class="card-main">
           <view class="card-head">
             <view class="card-title-box">
+              <view
+                class="check"
+                :class="{ 'check-done': item.done }"
+                @tap.stop="toggleDone(item)"
+              >
+                <text v-if="item.done" class="check-icon">✓</text>
+              </view>
               <text class="card-emoji">{{ categoryEmoji(item.category) }}</text>
               <text class="card-title">{{ cardTitle(item) }}</text>
             </view>
@@ -170,7 +225,7 @@ function barStyle(item) {
             <text class="card-tag" :style="{ color: categoryByKey(item.category).color }">
               {{ categoryByKey(item.category).name }}
             </text>
-            <text class="card-time">{{ formatTime(item.updatedAt) }}</text>
+            <text class="card-time">{{ item.done && item.completedAt ? formatTime(item.completedAt) : formatTime(item.updatedAt) }}</text>
           </view>
         </view>
       </view>
@@ -286,6 +341,35 @@ function barStyle(item) {
   gap: 16rpx;
 }
 
+/* 完成态筛选 */
+.status-bar {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.status-chip {
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  border: 1rpx solid #eceef1;
+}
+
+.status-active {
+  border-color: #3c78ff;
+  background: #3c78ff1a;
+}
+
+.status-text {
+  font-size: 26rpx;
+  color: #4e5560;
+}
+
+.status-active .status-text {
+  color: #1f2329;
+  font-weight: 600;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -359,6 +443,38 @@ function barStyle(item) {
   align-items: center;
   gap: 12rpx;
   min-width: 0;
+}
+
+.check {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 2rpx solid #c0c4cc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.check-done {
+  background: #19be6b;
+  border-color: #19be6b;
+}
+
+.check-icon {
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.card-done {
+  opacity: 0.62;
+}
+
+.card-done .card-title,
+.card-done .card-content {
+  text-decoration: line-through;
+  color: #9aa0aa;
 }
 
 .card-emoji {
