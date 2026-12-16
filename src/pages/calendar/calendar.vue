@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { listMemos, dateKey, formatTime } from '../../utils/memoStore.js'
 import { getFestival } from '../../utils/holidays.js'
@@ -13,6 +13,9 @@ import {
 
 const today = new Date()
 const todayKey = dateKey(today.getTime())
+
+// 助手形象：普通字符串常量绑定，避免被编译成独立静态资源 chunk
+const assistantSrc = '/static/' + 'assistant.png'
 
 const viewYear = ref(today.getFullYear())
 const viewMonth = ref(today.getMonth()) // 0-based
@@ -131,8 +134,44 @@ const selectedLabel = computed(() => {
   return `${Number(m)}月${Number(d)}日`
 })
 
+// 卡通助手打字机文案
+const typedText = ref('')
+let typeTimer = null
+
+function buildAssistantScript() {
+  if (selectedMemos.value.length) {
+    const titles = selectedMemos.value.map((m) => m.title || '无标题')
+    const dayWord = selectedKey.value === todayKey ? '今天' : selectedLabel.value
+    return `${dayWord}有 ${selectedMemos.value.length} 条安排：${titles.join('、')}`
+  }
+  return '今天是否有安排？可以帮您记录，想不起来过来找我～'
+}
+
+function stopTyping() {
+  if (typeTimer) {
+    clearInterval(typeTimer)
+    typeTimer = null
+  }
+}
+
+function startTyping() {
+  stopTyping()
+  const full = buildAssistantScript()
+  typedText.value = ''
+  let i = 0
+  typeTimer = setInterval(() => {
+    i++
+    typedText.value = full.slice(0, i)
+    if (i >= full.length) stopTyping()
+  }, 90)
+}
+
+watch(() => [selectedKey.value, refreshKey.value, filterKey.value], startTyping)
+onMounted(startTyping)
+onUnmounted(stopTyping)
+
 function goMemo() {
-  uni.navigateTo({ url: '/pages/memo/memo' })
+  uni.switchTab({ url: '/pages/memo/memo' })
 }
 </script>
 
@@ -239,6 +278,17 @@ function goMemo() {
         <view class="empty-btn" hover-class="empty-btn-hover" @tap="goMemo">
           <text class="empty-btn-text">＋ 去记一条</text>
         </view>
+      </view>
+    </view>
+
+    <!-- 卡通助手：打字机文案 -->
+    <view class="assistant">
+      <view class="assistant-avatar">
+        <image class="assistant-img" :src="assistantSrc" mode="aspectFit" />
+      </view>
+      <view class="assistant-bubble">
+        <text class="assistant-text">{{ typedText }}</text>
+        <text class="assistant-caret"></text>
       </view>
     </view>
   </view>
@@ -574,5 +624,72 @@ function goMemo() {
 .empty-btn-text {
   color: #ffffff;
   font-size: 28rpx;
+}
+
+/* 卡通助手 */
+.assistant {
+  margin-top: 28rpx;
+  display: flex;
+  align-items: flex-end;
+  gap: 20rpx;
+}
+
+.assistant-avatar {
+  width: 120rpx;
+  height: 120rpx;
+  flex-shrink: 0;
+  animation: avatar-float 2.4s ease-in-out infinite;
+}
+
+.assistant-img {
+  width: 100%;
+  height: 100%;
+}
+
+.assistant-bubble {
+  flex: 1;
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 24rpx 28rpx;
+  box-shadow: 0 4rpx 16rpx rgba(31, 35, 41, 0.06);
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 88rpx;
+}
+
+.assistant-bubble::before {
+  content: '';
+  position: absolute;
+  left: -12rpx;
+  bottom: 28rpx;
+  border: 12rpx solid transparent;
+  border-right-color: #ffffff;
+}
+
+.assistant-text {
+  font-size: 27rpx;
+  color: #4e5560;
+  line-height: 1.6;
+}
+
+.assistant-caret {
+  display: inline-block;
+  width: 0;
+  height: 30rpx;
+  border-left: 3rpx solid #3c78ff;
+  margin-left: 12rpx;
+  flex-shrink: 0;
+  animation: caret-blink 0.9s step-end infinite;
+}
+
+@keyframes avatar-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8rpx); }
+}
+
+@keyframes caret-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
 }
 </style>

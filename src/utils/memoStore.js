@@ -1,6 +1,6 @@
 /**
  * 备忘录本地存储层
- * 数据结构：{ id, title, content, category, createdAt, updatedAt }
+ * 数据结构：{ id, title, content, category, done, completedAt, createdAt, updatedAt }
  * 使用 uni.storage 持久化，关闭重开不丢失。
  */
 
@@ -12,13 +12,17 @@ function genId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 }
 
-/** 读取全部备忘录，按更新时间倒序；旧数据兜底默认分类 */
+/** 读取全部备忘录，按更新时间倒序；旧数据兜底默认分类与完成态 */
 export function listMemos() {
   try {
     const raw = uni.getStorageSync(STORAGE_KEY)
     const arr = Array.isArray(raw) ? raw : []
     return arr
-      .map((item) => ({ ...item, category: normalizeCategory(item.category) }))
+      .map((item) => ({
+        ...item,
+        category: normalizeCategory(item.category),
+        done: !!item.done
+      }))
       .sort((a, b) => b.updatedAt - a.updatedAt)
   } catch (e) {
     console.error('读取备忘录失败', e)
@@ -43,6 +47,8 @@ export function addMemo({ title, content, category }) {
     title: title.trim(),
     content: content.trim(),
     category: normalizeCategory(category),
+    done: false,
+    completedAt: null,
     createdAt: now,
     updatedAt: now
   }
@@ -51,7 +57,7 @@ export function addMemo({ title, content, category }) {
   return memo
 }
 
-/** 更新一条，返回是否成功 */
+/** 更新一条，返回是否成功；编辑不改变完成态 */
 export function updateMemo(id, { title, content, category }) {
   const list = listMemos()
   const index = list.findIndex((item) => item.id === id)
@@ -61,6 +67,22 @@ export function updateMemo(id, { title, content, category }) {
     title: title.trim(),
     content: content.trim(),
     category: normalizeCategory(category),
+    updatedAt: Date.now()
+  }
+  persist(list)
+  return true
+}
+
+/** 翻转完成态；完成时记录 completedAt，取消时清除 */
+export function toggleMemoDone(id) {
+  const list = listMemos()
+  const index = list.findIndex((item) => item.id === id)
+  if (index === -1) return false
+  const done = !list[index].done
+  list[index] = {
+    ...list[index],
+    done,
+    completedAt: done ? Date.now() : null,
     updatedAt: Date.now()
   }
   persist(list)
