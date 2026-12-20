@@ -391,7 +391,8 @@ function goMemo() {
   font-size: 24rpx;
   color: #3c78ff;
   padding: 6rpx 18rpx;
-  border: 1rpx solid #3c78ff;
+  border: none;
+  border-bottom: 2rpx solid #3c78ff;
   border-radius: 20rpx;
 }
 
